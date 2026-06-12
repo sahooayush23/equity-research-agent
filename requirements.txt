@@ -1,0 +1,19 @@
+# ── Core (Phase 1) ───────────────────────────────────────────────
+yfinance>=0.2.50        # free Yahoo Finance data, no API key
+pandas>=2.0             # technical indicator math
+python-dotenv>=1.0      # load keys from .env
+requests>=2.31          # EDGAR / StockTwits / Finnhub HTTP calls
+
+# LLM providers (both have free, no-credit-card tiers)
+google-genai>=1.0       # Gemini via Google AI Studio (primary)
+groq>=0.13              # Groq llama-3.3-70b (fallback)
+
+# ── Streamlit UI ─────────────────────────────────────────────────
+streamlit>=1.38
+plotly>=5.20            # interactive charts in the UI
+
+# ── Phase 4: chart vision tool ───────────────────────────────────
+matplotlib>=3.8
+
+# ── Phase 2 optional: Reddit social sentiment (free script app) ──
+praw>=7.7
