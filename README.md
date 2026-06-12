@@ -1,4 +1,4 @@
-# 📈 AI Equity Research Terminal
+# AI Equity Research Terminal
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -8,17 +8,17 @@ An autonomous AI agent that researches any stock ticker for you. Type a
 ticker and the agent gathers **price & technicals, news, SEC filings, and
 social sentiment**, reasons across all of it with a free LLM, and produces:
 
-- 🎯 a **sentiment score** (0–100) with reasoning
-- 📊 a **directional call** — Bullish / Neutral / Bearish
-- ⭐ a **5-point rating** — Strong Sell → Strong Buy
-- 🐂 bull case / 🐻 bear case / key risks pulled from real 10-K & 10-Q filings
-- 🎰 on-demand **options contract recommendations** (liquidity-filtered,
+- a **sentiment score** (0–100) with reasoning
+- a **directional call** — Bullish / Neutral / Bearish
+- a **5-point rating** — Strong Sell → Strong Buy
+- bull case / bear case / key risks pulled from real 10-K & 10-Q filings
+- on-demand **options contract recommendations** (liquidity-filtered,
   with delta, breakeven, IV, and built-in risk warnings)
 
-All wrapped in a dark trading-terminal UI with interactive charts and an
-embedded TradingView panel.
+All wrapped in a dark trading-terminal UI with a live TradingView chart
+and interactive performance graphs.
 
-> ⚠️ **Not financial advice. Educational tool only.** Market data comes
+> **Not financial advice. Educational tool only.** Market data comes
 > from free, delayed sources (options quotes lag ~15 minutes). Never use
 > this for real trading decisions.
 
@@ -31,9 +31,9 @@ loads from a local `.env` file that never leaves your machine.
 
 - **Search → report:** metric cards (price, market cap, RSI, moving
   averages, 52-week range), rating/call/score verdict cards with a
-  sentiment gauge, and six tabs: interactive charts (candlestick + SMA 50/200,
-  volume, RSI), a live TradingView chart, the full markdown report, news,
-  SEC filings with risk-factor excerpts, and social sentiment.
+  sentiment gauge, and five tabs: a live TradingView chart with a 1-year
+  performance-vs-S&P-500 graph, the full markdown report, news, SEC
+  filings with risk-factor excerpts, and social sentiment.
 - **Then options, on demand:** after the research is out, pick an
   expiration window (0DTE → LEAPS) and the engine screens the chain in the
   direction of the agent's call — bullish → calls, bearish → puts,
@@ -148,7 +148,7 @@ window median).
 ## Project structure
 
 ```
-app.py                   Streamlit UI (charts, TradingView embed, on-demand options)
+app.py                   Streamlit UI (TradingView chart, verdict cards, on-demand options)
 cli.py                   CLI entry point
 agent/config.py          .env loading, provider toggle, limits
 agent/prompts.py         system prompt + report template + anti-hallucination rules

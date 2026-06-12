@@ -11,11 +11,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
-from plotly.subplots import make_subplots
 
 from agent.core import research
 from agent.tools.options import get_options_chain
-from agent.tools.price import rsi_series
 
 # ── Palette / labels ─────────────────────────────────────────────
 GREEN, RED, AMBER, BLUE, GRAY = "#00C805", "#FF5252", "#FFB020", "#3B82F6", "#8B949E"
@@ -32,7 +30,11 @@ WINDOW_CHOICES = [
     ("long", "LEAPS · 3+ months"),
 ]
 
-st.set_page_config(page_title="AI Equity Research Terminal", page_icon="📈", layout="wide")
+st.set_page_config(
+    page_title="AI Equity Research Terminal",
+    page_icon=":material/monitoring:",
+    layout="wide",
+)
 
 st.markdown(
     """
@@ -88,17 +90,6 @@ def _parse_verdicts(report: str) -> tuple[int | None, str | None, str | None]:
 
 # ── Cached data fetchers (free Yahoo data, short TTLs) ───────────
 @st.cache_data(ttl=300, show_spinner=False)
-def _history(ticker: str) -> pd.DataFrame:
-    df = yf.Ticker(ticker).history(period="1y", auto_adjust=True)
-    if df.empty:
-        return df
-    df["SMA50"] = df["Close"].rolling(50).mean()
-    df["SMA200"] = df["Close"].rolling(200).mean()
-    df["RSI"] = rsi_series(df["Close"])
-    return df
-
-
-@st.cache_data(ttl=300, show_spinner=False)
 def _benchmark(ticker: str) -> pd.DataFrame | None:
     """Ticker vs S&P 500 over 1y, both indexed to 100."""
     symbols = [ticker, "SPY"] if ticker != "SPY" else ["SPY"]
@@ -131,42 +122,6 @@ def _dark_layout(fig: go.Figure, height: int, title: str | None = None) -> go.Fi
     if title:  # never pass title=None: plotly.js renders it as "undefined"
         fig.update_layout(title=dict(text=title, font=dict(size=15)))
     return fig
-
-
-def _price_fig(df: pd.DataFrame, ticker: str) -> go.Figure:
-    fig = make_subplots(
-        rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.03,
-        row_heights=[0.6, 0.18, 0.22],
-    )
-    fig.add_trace(
-        go.Candlestick(
-            x=df.index, open=df["Open"], high=df["High"], low=df["Low"], close=df["Close"],
-            name=ticker, increasing_line_color=GREEN, decreasing_line_color=RED,
-        ),
-        row=1, col=1,
-    )
-    fig.add_trace(
-        go.Scatter(x=df.index, y=df["SMA50"], name="SMA 50", line=dict(color=BLUE, width=1.3)),
-        row=1, col=1,
-    )
-    fig.add_trace(
-        go.Scatter(x=df.index, y=df["SMA200"], name="SMA 200", line=dict(color=AMBER, width=1.3)),
-        row=1, col=1,
-    )
-    vol_colors = [GREEN if c >= o else RED for c, o in zip(df["Close"], df["Open"])]
-    fig.add_trace(
-        go.Bar(x=df.index, y=df["Volume"], name="Volume", marker_color=vol_colors, opacity=0.6),
-        row=2, col=1,
-    )
-    fig.add_trace(
-        go.Scatter(x=df.index, y=df["RSI"], name="RSI 14", line=dict(color="#A78BFA", width=1.3)),
-        row=3, col=1,
-    )
-    for level, color in ((70, RED), (30, GREEN)):
-        fig.add_hline(y=level, row=3, col=1, line=dict(color=color, dash="dot", width=1))
-    fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
-    fig.update_xaxes(rangeslider_visible=False)
-    return _dark_layout(fig, 640, f"{ticker} — 1-year daily · SMA 50/200 · volume · RSI(14)")
 
 
 def _bench_fig(bench: pd.DataFrame, ticker: str) -> go.Figure:
@@ -365,7 +320,8 @@ def _render_social(artifacts: dict) -> None:
         st.markdown("**Top Reddit posts this week**")
         for p in social["reddit_top_posts_this_week"]:
             st.markdown(f"- r/{p['subreddit']} · ⬆ {p['score']} · {p['title']}")
-    st.caption("⚠️ Social sentiment is noisy, anonymous, and frequently wrong — weight it lightly.")
+    st.caption(":material/warning: Social sentiment is noisy, anonymous, and frequently "
+               "wrong — weight it lightly.")
 
 
 def _render_options_result(result: dict, ticker: str) -> None:
@@ -416,7 +372,7 @@ def _render_options_result(result: dict, ticker: str) -> None:
             "median_iv_in_window": result["median_iv_in_window"],
             **result["selection_criteria"],
         })
-    st.caption(f"⏱ {result['data_note']}")
+    st.caption(f":material/schedule: {result['data_note']}")
 
 
 # ── Page ─────────────────────────────────────────────────────────
@@ -425,7 +381,7 @@ if "res" not in st.session_state:
 if "opts" not in st.session_state:
     st.session_state.opts = None
 
-st.markdown("# 📈 AI Equity Research Terminal")
+st.markdown("# AI Equity Research Terminal")
 st.caption(
     "Autonomous research agent on 100% free data — Yahoo Finance, SEC EDGAR, "
     "StockTwits — synthesized by a free LLM. **Not financial advice. Educational tool only.**"
@@ -477,21 +433,21 @@ if res:
 
     _render_verdicts(res["score"], res["call"], res["rating"])
 
-    tab_charts, tab_tv, tab_report, tab_news, tab_filings, tab_social = st.tabs(
-        ["📊 Charts", "📺 TradingView", "📄 Full report", "📰 News", "🏛 Filings", "💬 Social"]
+    tab_chart, tab_report, tab_news, tab_filings, tab_social = st.tabs(
+        [
+            ":material/candlestick_chart: Chart",
+            ":material/description: Full report",
+            ":material/newspaper: News",
+            ":material/account_balance: Filings",
+            ":material/forum: Social",
+        ]
     )
-    with tab_charts:
-        hist = _history(ticker)
-        if hist.empty:
-            st.info("No price history available.")
-        else:
-            st.plotly_chart(_price_fig(hist, ticker), width="stretch")
-            bench = _benchmark(ticker)
-            if bench is not None:
-                st.plotly_chart(_bench_fig(bench, ticker), width="stretch",
-                                config={"displayModeBar": False})
-    with tab_tv:
-        _tradingview(ticker)
+    with tab_chart:
+        _tradingview(ticker, height=600)
+        bench = _benchmark(ticker)
+        if bench is not None:
+            st.plotly_chart(_bench_fig(bench, ticker), width="stretch",
+                            config={"displayModeBar": False})
     with tab_report:
         st.markdown(res["report"])
         st.caption(f"Generated via {res['provider']}.")
@@ -504,7 +460,7 @@ if res:
 
     # ── Options engine: on demand, after the research ────────────
     st.divider()
-    st.markdown("## 🎯 Options strategy")
+    st.markdown("## :material/tune: Options strategy")
     call = res["call"]
     if call == "Neutral":
         st.info(
